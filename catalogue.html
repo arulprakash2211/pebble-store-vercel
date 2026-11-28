@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Product Catalogue – Pebble Store</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/style.css"/>
+  <style>
+    .cat-page{min-height:100vh;padding:8rem 2rem 4rem;background:var(--cream)}
+    .cat-inner{max-width:900px;margin:0 auto}
+    .back-link{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--stone);text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:1.2rem;transition:color 0.2s}
+    .back-link:hover{color:var(--bark)}
+
+    /* controls (screen only) */
+    .cat-controls{background:var(--warm-white);border:1px solid rgba(92,61,46,0.15);padding:1rem 1.2rem;margin-bottom:1.5rem;display:flex;flex-direction:column;gap:0.8rem}
+    .cat-controls .row{display:flex;flex-wrap:wrap;gap:0.5rem 1rem;align-items:center}
+    .cat-controls .lbl{font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--stone);min-width:70px}
+    .chip{display:inline-flex;align-items:center;gap:0.35rem;font-size:0.82rem;color:var(--text);cursor:pointer;padding:0.25rem 0.7rem;border:1.5px solid rgba(92,61,46,0.25);border-radius:999px;background:#fff;user-select:none}
+    .chip input{accent-color:var(--bark)}
+    .chip:has(input:checked){border-color:var(--bark);background:rgba(92,61,46,0.07)}
+    .cat-actions{display:flex;flex-wrap:wrap;gap:0.7rem;margin-top:0.2rem}
+    .cat-btn{display:inline-block;padding:0.7rem 1.5rem;background:var(--bark);color:var(--cream);text-decoration:none;font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:500;border:none;cursor:pointer;font-family:var(--font-body)}
+    .cat-btn:hover{background:var(--dark)}
+    .cat-btn.ghost{background:transparent;color:var(--bark);border:1.5px solid var(--bark)}
+    .cat-btn.ghost:hover{background:var(--bark);color:var(--cream)}
+
+    /* the sheet = what gets printed / saved as PDF */
+    .cat-sheet{background:#fff;padding:2rem 2.2rem;box-shadow:0 1px 8px rgba(0,0,0,0.08)}
+    .cat-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:2px solid var(--bark);padding-bottom:1rem;margin-bottom:1.4rem}
+    .cat-head img{height:64px;object-fit:contain}
+    .cat-head .ttl{text-align:right}
+    .cat-head h1{font-family:var(--font-display);font-size:1.7rem;color:var(--dark);font-weight:600;letter-spacing:0.02em}
+    .cat-head p{font-size:0.78rem;color:var(--stone);margin-top:0.2rem}
+
+    .cat-section{margin-bottom:1.6rem}
+    .cat-title{font-family:var(--font-display);font-size:1.3rem;color:var(--bark);border-bottom:1px solid rgba(92,61,46,0.3);padding-bottom:0.3rem;margin-bottom:0.9rem;break-after:avoid}
+    .sub-title{font-size:0.7rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--clay);font-weight:500;margin:0.9rem 0 0.5rem;break-after:avoid}
+    .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.9rem 1.4rem}
+    .cat-item{display:flex;gap:0.8rem;break-inside:avoid;page-break-inside:avoid;padding-bottom:0.8rem;border-bottom:1px dotted rgba(92,61,46,0.25)}
+    .cat-thumb{width:84px;height:84px;flex:0 0 84px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:2rem;border-radius:3px}
+    .cat-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .cat-thumb .emoji-fallback{position:relative;z-index:1}
+    .cat-info{flex:1;min-width:0}
+    .cat-name{font-family:var(--font-display);font-size:1rem;color:var(--dark);line-height:1.25}
+    .cat-tag{display:inline-block;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--moss);border:1px solid var(--moss);padding:0 0.35rem;margin-left:0.3rem;vertical-align:middle}
+    .cat-desc{font-size:0.78rem;color:var(--light-text);line-height:1.45;margin:0.25rem 0 0.4rem;font-weight:300}
+    .cat-sizes{display:flex;flex-wrap:wrap;gap:0.3rem}
+    .cat-size{font-size:0.74rem;color:var(--text);border:1px solid rgba(92,61,46,0.3);padding:0.1rem 0.5rem;border-radius:3px;white-space:nowrap}
+    .cat-size b{color:var(--moss);font-weight:500;margin-left:0.2rem}
+    .cat-foot{margin-top:1.6rem;padding-top:0.9rem;border-top:2px solid var(--bark);font-size:0.78rem;color:var(--stone);display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem}
+    .cat-empty{color:var(--light-text);font-style:italic;padding:1rem 0}
+
+    @media (max-width:640px){
+      .cat-page{padding:6rem 1rem 3rem}
+      .cat-sheet{padding:1.2rem}
+      .cat-grid{grid-template-columns:1fr}
+      .cat-head{flex-direction:column;align-items:flex-start}
+      .cat-head .ttl{text-align:left}
+    }
+
+    /* ── Print / Save as PDF ── */
+    @media print{
+      @page{size:A4;margin:12mm}
+      nav,footer,.cat-controls,.back-link,.no-print{display:none !important}
+      html,body{background:#fff !important}
+      .cat-page{padding:0;min-height:0;background:#fff}
+      .cat-inner{max-width:none}
+      .cat-sheet{box-shadow:none;padding:0}
+      *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="nav-logo" href="/"><img src="/images/logo.png" alt="Pebble Store" style="height:80px;object-fit:contain;vertical-align:middle"/></a>
+    <ul class="nav-links">
+      <li><a href="/#products">Shop</a></li>
+      <li><a href="/#order">Order</a></li>
+      <li><a href="/track.html">Track</a></li>
+    </ul>
+  </nav>
+
+  <div class="cat-page">
+    <div class="cat-inner">
+      <a class="back-link" href="/">← Back to Store</a>
+
+      <div class="cat-controls">
+        <div class="row"><span class="lbl">Include</span><div id="catChips" class="row" style="gap:0.4rem"></div></div>
+        <div class="row">
+          <span class="lbl">Show</span>
+          <label class="chip"><input type="checkbox" id="optPrices" checked/> Prices</label>
+          <label class="chip"><input type="checkbox" id="optImages" checked/> Images</label>
+          <label class="chip"><input type="checkbox" id="optDesc" checked/> Descriptions</label>
+        </div>
+        <div class="cat-actions">
+          <button class="cat-btn" onclick="downloadCataloguePdf()">⬇ Download PDF</button>
+          <a class="cat-btn ghost" id="waLink" href="#" target="_blank" rel="noopener">💬 Order on WhatsApp</a>
+        </div>
+        <div style="font-size:0.72rem;color:var(--stone)">In the print window choose <strong>Save as PDF</strong> as the destination. Only the catalogue below is saved.</div>
+      </div>
+
+      <div class="cat-sheet" id="catSheet">
+        <div class="cat-head">
+          <img src="/images/logo.png" alt="Pebble Store"/>
+          <div class="ttl">
+            <h1>Product Catalogue</h1>
+            <p id="catMeta">Loading…</p>
+          </div>
+        </div>
+        <div id="catBody"><p class="cat-empty">Loading products…</p></div>
+        <div class="cat-foot">
+          <span>To order: WhatsApp <strong id="footPhone"></strong></span>
+          <span id="footUrl"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-logo"><img src="/images/logo.png" alt="Pebble Store" style="height:70px;object-fit:contain;filter:brightness(0) invert(1);opacity:0.85"/></div>
+    <div class="footer-links">
+      <a href="/">Shop</a>
+      <a href="/cart.html">Cart</a>
+      <a href="/track.html">Track Order</a>
+      <a href="/catalogue">Catalogue</a>
+    </div>
+    <p class="footer-copy" style="margin-top:1rem">© 2025 Pebble Store · Made with 🌿 and lots of love</p>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-tA1L4XZk644INv5Hu2_iySOjVMkzpPo",
+      authDomain: "pebble-store-70889.firebaseapp.com",
+      projectId: "pebble-store-70889",
+      storageBucket: "pebble-store-70889.firebasestorage.app",
+      messagingSenderId: "611731436877",
+      appId: "1:611731436877:web:eee0ef64cd8b4b86467304"
+    };
+    const db = getFirestore(initializeApp(firebaseConfig));
+
+    // Contact shown on the catalogue (same WhatsApp number as the store)
+    const WHATSAPP_NUMBER = '918925401892';
+    const WHATSAPP_DISPLAY = '+91 89254 01892';
+
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    let products = [];
+    const selected = new Set();   // categories included
+
+    document.getElementById('footPhone').textContent = WHATSAPP_DISPLAY;
+    document.getElementById('footUrl').textContent = location.origin.replace(/^https?:\/\//, '');
+    document.getElementById('waLink').href =
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi Pebble Store, I would like to place an order from your catalogue.')}`;
+
+    async function load() {
+      try {
+        const snap = await getDocs(collection(db, 'products'));
+        products = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.hidden);   // hidden products stay out
+      } catch (err) {
+        document.getElementById('catBody').innerHTML = '<p class="cat-empty">⚠️ Could not load products. Please refresh.</p>';
+        document.getElementById('catMeta').textContent = '';
+        console.error(err);
+        return;
+      }
+      const cats = categoryOrder();
+      cats.forEach(c => selected.add(c));
+      document.getElementById('catChips').innerHTML = cats.map(c =>
+        `<label class="chip"><input type="checkbox" data-cat="${esc(c)}" checked/> ${esc(c)}</label>`).join('');
+      document.querySelectorAll('#catChips input').forEach(cb => cb.addEventListener('change', () => {
+        if (cb.checked) selected.add(cb.dataset.cat); else selected.delete(cb.dataset.cat);
+        render();
+      }));
+      ['optPrices', 'optImages', 'optDesc'].forEach(id => document.getElementById(id).addEventListener('change', render));
+      render();
+    }
+
+    // Soaps first (as on the store), then the rest alphabetically
+    function categoryOrder() {
+      const cats = [...new Set(products.map(p => p.category || 'Other'))].sort((a, b) => a.localeCompare(b));
+      return cats.includes('Soaps') ? ['Soaps', ...cats.filter(c => c !== 'Soaps')] : cats;
+    }
+
+    function render() {
+      const showPrices = document.getElementById('optPrices').checked;
+      const showImages = document.getElementById('optImages').checked;
+      const showDesc   = document.getElementById('optDesc').checked;
+      const cats = categoryOrder().filter(c => selected.has(c));
+
+      let count = 0;
+      const html = cats.map(cat => {
+        const inCat = products.filter(p => (p.category || 'Other') === cat);
+        const subs = [...new Set(inCat.map(p => (p.subcategory || '').trim()))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+        const body = subs.map(sub => {
+          const items = inCat.filter(p => (p.subcategory || '').trim() === sub);
+          // products sharing a productGroup appear once, with their sizes
+          const groups = [], idx = {};
+          items.forEach(p => {
+            const key = p.productGroup ? 'g:' + p.productGroup : 'p:' + p.id;
+            if (idx[key] == null) { idx[key] = groups.length; groups.push({ name: p.productGroup || p.name, variants: [] }); }
+            groups[idx[key]].variants.push(p);
+          });
+          count += groups.length;
+          return (subs.length > 1 && sub ? `<div class="sub-title">${esc(sub)}</div>` : '') +
+            `<div class="cat-grid">${groups.map(g => itemHtml(g, showPrices, showImages, showDesc)).join('')}</div>`;
+        }).join('');
+        return `<section class="cat-section"><h2 class="cat-title">${esc(cat)}</h2>${body}</section>`;
+      }).join('');
+
+      document.getElementById('catBody').innerHTML = html || '<p class="cat-empty">No products selected.</p>';
+      const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('catMeta').textContent = `${count} product${count !== 1 ? 's' : ''}${showPrices ? ' · Prices as on ' + today : ' · ' + today}`;
+    }
+
+    function itemHtml(g, showPrices, showImages, showDesc) {
+      const first = g.variants[0];
+      const sizes = g.variants.map(v => {
+        const label = v.variant ? esc(v.variant) : '';
+        const price = showPrices ? `<b>${inr(v.price)}</b>` : '';
+        return (label || price) ? `<span class="cat-size">${label}${label && price ? ' ' : ''}${price}</span>` : '';
+      }).join('');
+      const thumb = showImages
+        ? `<div class="cat-thumb ${esc(first.colorClass || 'pi1')}">${first.image ? `<img src="${esc(first.image)}" alt="${esc(g.name)}" onerror="this.style.display='none'"/>` : ''}<span class="emoji-fallback">${esc(first.emoji || '🧼')}</span></div>`
+        : '';
+      return `<article class="cat-item">${thumb}<div class="cat-info">
+        <div class="cat-name">${esc(g.name)}${first.tag ? `<span class="cat-tag">${esc(first.tag)}</span>` : ''}</div>
+        ${showDesc && first.description ? `<div class="cat-desc">${esc(first.description)}</div>` : ''}
+        ${sizes ? `<div class="cat-sizes">${sizes}</div>` : ''}
+      </div></article>`;
+    }
+
+    // Opens the browser's print dialog → "Save as PDF"; the file name is pre-filled from the title
+    window.downloadCataloguePdf = () => {
+      const old = document.title;
+      document.title = 'Pebble-Store-Catalogue-' + new Date().toISOString().slice(0, 10);
+      const restore = () => { document.title = old; window.removeEventListener('afterprint', restore); };
+      window.addEventListener('afterprint', restore);
+      window.print();
+    };
+
+    load();
+  </script>
+</body>
+</html>

@@ -17,6 +17,7 @@
     { "src": "/cart",                "dest": "/cart.html" },
     { "src": "/checkout",            "dest": "/checkout.html" },
     { "src": "/track",               "dest": "/track.html" },
+    { "src": "/catalogue",           "dest": "/catalogue.html" },
     { "src": "/privacy",             "dest": "/privacy.html" },
     { "src": "/terms",               "dest": "/terms.html" },
     { "src": "/shipping",            "dest": "/shipping.html" },

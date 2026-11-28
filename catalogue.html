@@ -86,18 +86,11 @@
       <a class="back-link" href="/">← Back to Store</a>
 
       <div class="cat-controls">
-        <div class="row"><span class="lbl">Include</span><div id="catChips" class="row" style="gap:0.4rem"></div></div>
-        <div class="row">
-          <span class="lbl">Show</span>
-          <label class="chip"><input type="checkbox" id="optPrices" checked/> Prices</label>
-          <label class="chip"><input type="checkbox" id="optImages" checked/> Images</label>
-          <label class="chip"><input type="checkbox" id="optDesc" checked/> Descriptions</label>
-        </div>
         <div class="cat-actions">
           <button class="cat-btn" onclick="downloadCataloguePdf()">⬇ Download PDF</button>
           <a class="cat-btn ghost" id="waLink" href="#" target="_blank" rel="noopener">💬 Order on WhatsApp</a>
         </div>
-        <div style="font-size:0.72rem;color:var(--stone)">In the print window choose <strong>Save as PDF</strong> as the destination. Only the catalogue below is saved.</div>
+        <div style="font-size:0.72rem;color:var(--stone)">Our full product list. To save it as a PDF, click Download PDF and choose <strong>Save as PDF</strong> in the print window.</div>
       </div>
 
       <div class="cat-sheet" id="catSheet">
@@ -149,7 +142,6 @@
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
     let products = [];
-    const selected = new Set();   // categories included
 
     document.getElementById('footPhone').textContent = WHATSAPP_DISPLAY;
     document.getElementById('footUrl').textContent = location.origin.replace(/^https?:\/\//, '');
@@ -166,15 +158,6 @@
         console.error(err);
         return;
       }
-      const cats = categoryOrder();
-      cats.forEach(c => selected.add(c));
-      document.getElementById('catChips').innerHTML = cats.map(c =>
-        `<label class="chip"><input type="checkbox" data-cat="${esc(c)}" checked/> ${esc(c)}</label>`).join('');
-      document.querySelectorAll('#catChips input').forEach(cb => cb.addEventListener('change', () => {
-        if (cb.checked) selected.add(cb.dataset.cat); else selected.delete(cb.dataset.cat);
-        render();
-      }));
-      ['optPrices', 'optImages', 'optDesc'].forEach(id => document.getElementById(id).addEventListener('change', render));
       render();
     }
 
@@ -185,10 +168,8 @@
     }
 
     function render() {
-      const showPrices = document.getElementById('optPrices').checked;
-      const showImages = document.getElementById('optImages').checked;
-      const showDesc   = document.getElementById('optDesc').checked;
-      const cats = categoryOrder().filter(c => selected.has(c));
+      const showPrices = true, showImages = true, showDesc = true;   // the full catalogue — everything shown
+      const cats = categoryOrder();
 
       let count = 0;
       const html = cats.map(cat => {

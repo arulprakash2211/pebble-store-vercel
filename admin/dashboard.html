@@ -543,6 +543,37 @@
           <div id="waTemplatePreview" style="margin-top:0.3rem;min-height:320px;white-space:pre-wrap;font-size:0.85rem;padding:0.65rem 0.8rem;background:#e7f5dc;border:1.5px solid rgba(92,61,46,0.12);color:var(--dark)"></div>
         </div>
       </div>
+
+      <!-- STALL LOGIN -->
+      <div style="margin-top:2.5rem;border-top:2px solid rgba(92,61,46,0.2);padding-top:1.4rem">
+        <div class="page-title" style="font-size:1.4rem">🛍️ Stall</div>
+        <div class="page-sub" style="margin-bottom:1rem">A separate login for a stall / event. It can only record <strong>direct sales</strong> of the products you choose below, and see its own sales — nothing else in the admin.</div>
+
+        <div style="font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--dark);margin-bottom:0.5rem">1 · Products sold at the stall</div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;margin-bottom:0.6rem">
+          <input id="stallProdSearch" type="search" placeholder="🔍 Filter products…" oninput="renderStallProducts()" style="flex:1;min-width:200px;max-width:340px;font-family:'Jost',sans-serif;font-size:0.85rem;padding:0.5rem 0.8rem;border:1.5px solid rgba(92,61,46,0.2);background:var(--warm-white);color:var(--dark);outline:none"/>
+          <button class="btn btn-ghost btn-sm" onclick="stallSelectShown(true)">Select shown</button>
+          <button class="btn btn-ghost btn-sm" onclick="stallSelectShown(false)">Clear shown</button>
+          <span id="stallProdCount" style="font-size:0.78rem;color:var(--stone)"></span>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="saveStallProducts()">💾 Save stall products</button>
+        </div>
+        <div id="stallProdList" style="max-height:340px;overflow:auto;background:var(--cream);padding:0.8rem 1rem;margin-bottom:1.8rem"></div>
+
+        <div style="font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--dark);margin-bottom:0.5rem">2 · Stall logins</div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;background:var(--cream);padding:0.9rem 1rem;margin-bottom:0.8rem">
+          <div class="fg"><label style="font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--stone)">Stall name</label><input id="stallNewName" placeholder="e.g. Salem Expo" style="font-family:'Jost',sans-serif;font-size:0.85rem;padding:0.5rem 0.7rem;border:1.5px solid rgba(92,61,46,0.2);background:var(--warm-white);outline:none"/></div>
+          <div class="fg"><label style="font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--stone)">Username</label><input id="stallNewUser" placeholder="e.g. stall1" autocapitalize="none" style="font-family:'Jost',sans-serif;font-size:0.85rem;padding:0.5rem 0.7rem;border:1.5px solid rgba(92,61,46,0.2);background:var(--warm-white);outline:none"/></div>
+          <div class="fg"><label style="font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--stone)">Password (6+)</label><input id="stallNewPass" type="text" autocomplete="off" style="font-family:'Jost',sans-serif;font-size:0.85rem;padding:0.5rem 0.7rem;border:1.5px solid rgba(92,61,46,0.2);background:var(--warm-white);outline:none"/></div>
+          <button class="btn btn-green" id="stallCreateBtn" onclick="createStallLogin()">➕ Create login</button>
+        </div>
+        <div style="font-size:0.74rem;color:var(--stone);margin-bottom:0.8rem">They sign in at <strong>/admin/login.html</strong> with just the username and password, and land on a simple sales page. Turn a login off after the event; to change a forgotten password, create a new login and turn the old one off.</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Stall</th><th>Username</th><th>Status</th><th></th></tr></thead>
+            <tbody id="stallStaffBody"><tr><td colspan="4" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- MATERIALS & PRODUCTION -->
@@ -980,7 +1011,7 @@
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+    import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
     import { getFirestore, collection, getDocs, getDoc, writeBatch, doc, setDoc, updateDoc, deleteDoc, deleteField, addDoc, query, orderBy, limit, where, startAfter, getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -1005,6 +1036,7 @@
     // ── Auth ──
     onAuthStateChanged(auth, user => {
       if (!user) { window.location.href = '/admin/login.html'; return; }
+      if (/@stall\.pebble$/i.test(user.email || '')) { window.location.href = '/admin/stall.html'; return; }   // stall logins use the stall page
       loadOrders();
     });
     window.doSignOut = async () => { await signOut(auth); window.location.href = '/admin/login.html'; };
@@ -1021,7 +1053,7 @@
       if (name === 'customers') loadCustomers();
       if (name === 'reports')   { initReportDefaults(); loadReports(); }
       if (name === 'materials') switchMatTab('materials');
-      if (name === 'settings')  loadWaSettings();
+      if (name === 'settings')  { loadWaSettings(); loadStallSettings(); }
     };
 
     // ── Product tab switch ──
@@ -1365,7 +1397,7 @@
             <td style="text-align:center"><input type="checkbox" class="order-check" value="${o.id}" ${selectedOrderIds.has(o.id) ? 'checked' : ''} onclick="toggleOrderSelect('${o.id}',this)"/></td>
             <td><div class="action-btns">${actions}</div></td>
             <td style="white-space:nowrap;font-size:0.78rem">${date}<br><span style="color:var(--stone);font-size:0.72rem">#${o.orderNo != null ? o.orderNo : '—'}${o.splitPart ? '-P' + o.splitPart : ''}</span></td>
-            <td>${o.priority ? '<span title="Priority order">⭐ </span>' : ''}<strong>${o.name}</strong>${o.reshipCount ? ` <span title="Sent again${o.reshipReason ? ': ' + escapeHtml(o.reshipReason) : ''}" style="font-size:0.62rem;background:#fde2e0;color:#a93226;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">🔁 RESEND${o.reshipCount > 1 ? ' ×' + o.reshipCount : ''}</span>` : ''}${o.splitPart ? ` <span title="Part ${o.splitPart} of a split order" style="font-size:0.62rem;background:#e3ecf7;color:#1f4e79;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">PART ${o.splitPart}</span>` : ''}${o.partsShipped ? ` <span title="Items still to dispatch; earlier parts already sent" style="font-size:0.62rem;background:#e3ecf7;color:#1f4e79;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">${o.partsShipped} PART${o.partsShipped > 1 ? 'S' : ''} SENT</span>` : ''}${o.source === 'direct' ? ' <span style="font-size:0.62rem;background:#fde9c9;color:#9a5b00;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">DIRECT</span>' : ''}${o.source === 'admin' ? ' <span style="font-size:0.62rem;background:#e8d5ff;color:#5b21b6;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">ADMIN</span>' : ''}<br><span style="font-size:0.72rem;color:var(--light-text)">${o.address || ''}</span></td>
+            <td>${o.priority ? '<span title="Priority order">⭐ </span>' : ''}<strong>${o.name}</strong>${o.reshipCount ? ` <span title="Sent again${o.reshipReason ? ': ' + escapeHtml(o.reshipReason) : ''}" style="font-size:0.62rem;background:#fde2e0;color:#a93226;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">🔁 RESEND${o.reshipCount > 1 ? ' ×' + o.reshipCount : ''}</span>` : ''}${o.splitPart ? ` <span title="Part ${o.splitPart} of a split order" style="font-size:0.62rem;background:#e3ecf7;color:#1f4e79;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">PART ${o.splitPart}</span>` : ''}${o.partsShipped ? ` <span title="Items still to dispatch; earlier parts already sent" style="font-size:0.62rem;background:#e3ecf7;color:#1f4e79;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">${o.partsShipped} PART${o.partsShipped > 1 ? 'S' : ''} SENT</span>` : ''}${o.source === 'direct' ? ' <span style="font-size:0.62rem;background:#fde9c9;color:#9a5b00;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">DIRECT' + (o.stallName ? ' · ' + escapeHtml(o.stallName) : '') + '</span>' : ''}${o.source === 'admin' ? ' <span style="font-size:0.62rem;background:#e8d5ff;color:#5b21b6;padding:0.1rem 0.4rem;border-radius:2px;font-weight:600;letter-spacing:0.06em">ADMIN</span>' : ''}<br><span style="font-size:0.72rem;color:var(--light-text)">${o.address || ''}</span></td>
             <td>${normPhone(o.phone) || o.phone || ''}</td>
             <td class="order-items">${items}</td>
             <td><strong>₹${o.total}</strong></td>
@@ -2335,6 +2367,93 @@ Hope to see you again soon!`;
       if (!confirm('Replace the editor text with the default for this message? (Not saved until you click Save.)')) return;
       document.getElementById('waTemplateInput').value = WA_KINDS[waEditKind].def;
       renderWaPreview();
+    };
+
+    // ── Settings: stall (direct-sales login) ──
+    const stallSel = new Set();   // product ids available at the stall
+    window.loadStallSettings = async () => {
+      try {
+        await ensureProductsLoaded();
+        const cfg = await getDoc(doc(db, 'settings', 'stall'));
+        stallSel.clear();
+        ((cfg.exists() && cfg.data().productIds) || []).forEach(id => stallSel.add(id));
+        renderStallProducts();
+      } catch (err) { document.getElementById('stallProdList').innerHTML = `<span style="color:#c0392b">Could not load: ${escapeHtml(err.message)}</span>`; }
+      loadStallStaff();
+    };
+    window.renderStallProducts = () => {
+      const q = (document.getElementById('stallProdSearch').value || '').trim().toLowerCase();
+      const list = allProducts.filter(p => !q || prodLabel(p).toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q));
+      const cats = [...new Set(list.map(p => p.category || 'Other'))].sort();
+      document.getElementById('stallProdList').innerHTML = cats.map(c =>
+        `<div style="font-size:0.66rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--stone);margin:0.6rem 0 0.2rem">${escapeHtml(c)}</div>` +
+        list.filter(p => (p.category || 'Other') === c).sort((a, b) => prodLabel(a).localeCompare(prodLabel(b))).map(p =>
+          `<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.84rem;padding:0.2rem 0;cursor:pointer"><input type="checkbox" style="width:auto" ${stallSel.has(p.id) ? 'checked' : ''} onchange="stallToggle('${p.id}',this.checked)"/> ${escapeHtml(prodLabel(p))} <span style="color:var(--stone)">· ₹${p.price}</span></label>`).join('')
+      ).join('') || '<span style="color:var(--stone)">No products found.</span>';
+      document.getElementById('stallProdCount').textContent = `${stallSel.size} selected`;
+    };
+    window.stallToggle = (id, on) => { if (on) stallSel.add(id); else stallSel.delete(id); document.getElementById('stallProdCount').textContent = `${stallSel.size} selected`; };
+    window.stallSelectShown = (on) => {
+      const q = (document.getElementById('stallProdSearch').value || '').trim().toLowerCase();
+      allProducts.filter(p => !q || prodLabel(p).toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
+        .forEach(p => { if (on) stallSel.add(p.id); else stallSel.delete(p.id); });
+      renderStallProducts();
+    };
+    window.saveStallProducts = async () => {
+      try {
+        await setDoc(doc(db, 'settings', 'stall'), { productIds: [...stallSel], updatedAt: new Date().toISOString() }, { merge: true });
+        toast(`✅ Stall will list ${stallSel.size} product${stallSel.size !== 1 ? 's' : ''}`);
+      } catch (err) { toast('❌ ' + err.message); }
+    };
+
+    async function loadStallStaff() {
+      const body = document.getElementById('stallStaffBody');
+      try {
+        const snap = await getDocs(query(collection(db, 'staff'), where('role', '==', 'stall')));
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        body.innerHTML = rows.length ? rows.map(r => `<tr>
+          <td><strong>${escapeHtml(r.name || '')}</strong></td>
+          <td style="font-family:monospace">${escapeHtml(r.username || '')}</td>
+          <td>${r.active === false ? '<span style="color:#c0392b">Off</span>' : '<span style="color:var(--moss);font-weight:600">Active</span>'}</td>
+          <td><button class="btn btn-sm ${r.active === false ? 'btn-green' : 'btn-red'}" onclick="toggleStall('${r.id}',${r.active === false})">${r.active === false ? 'Turn on' : 'Turn off'}</button></td>
+        </tr>`).join('') : '<tr><td colspan="4" class="loading">No stall logins yet.</td></tr>';
+      } catch (err) { body.innerHTML = `<tr><td colspan="4" class="loading">Error: ${escapeHtml(err.message)} — publish the updated Firestore rules.</td></tr>`; }
+    }
+    window.toggleStall = async (id, on) => {
+      if (!on && !confirm('Turn this stall login off? It will stop working immediately.')) return;
+      try { await updateDoc(doc(db, 'staff', id), { active: on, updatedAt: new Date().toISOString() }); toast(on ? '✅ Login turned on' : '✅ Login turned off'); loadStallStaff(); }
+      catch (err) { toast('❌ ' + err.message); }
+    };
+
+    // Create the Firebase login on a second app instance so the admin stays signed in
+    window.createStallLogin = async () => {
+      const name = document.getElementById('stallNewName').value.trim();
+      const user = document.getElementById('stallNewUser').value.trim().toLowerCase();
+      const pass = document.getElementById('stallNewPass').value;
+      if (!name) { toast('⚠️ Enter a stall name'); return; }
+      if (!/^[a-z0-9._-]{3,30}$/.test(user)) { toast('⚠️ Username: 3–30 letters / numbers (a–z, 0–9, . _ -)'); return; }
+      if (pass.length < 6) { toast('⚠️ Password must be at least 6 characters'); return; }
+      const btn = document.getElementById('stallCreateBtn');
+      btn.disabled = true;
+      try {
+        // Safety check first: only create the login if the new Firestore rules are published,
+        // otherwise a new login would briefly have the same access as an admin.
+        try {
+          await setDoc(doc(db, 'staff', '_probe'), { probe: true });
+          await deleteDoc(doc(db, 'staff', '_probe'));
+        } catch (e) { throw new Error('Publish the updated Firestore rules (firestore.rules) in the Firebase console first, then try again.'); }
+
+        const sApp = initializeApp(firebaseConfig, 'stall-creator-' + Date.now());
+        const sAuth = getAuth(sApp);
+        const cred = await createUserWithEmailAndPassword(sAuth, `${user}@stall.pebble`, pass);
+        await signOut(sAuth);
+        await setDoc(doc(db, 'staff', cred.user.uid), { role: 'stall', name, username: user, email: `${user}@stall.pebble`, active: true, createdAt: new Date().toISOString() });
+        ['stallNewName', 'stallNewUser', 'stallNewPass'].forEach(id => document.getElementById(id).value = '');
+        toast(`✅ Login created — username: ${user}`);
+        loadStallStaff();
+      } catch (err) {
+        toast('❌ ' + (err.code === 'auth/email-already-in-use' ? 'That username is already taken' : err.message), 5000);
+      } finally { btn.disabled = false; }
     };
 
     // ══════════════════════════════

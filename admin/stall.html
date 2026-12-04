@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>Pebble Stall – Sales</title>
+  <meta name="theme-color" content="#5c3d2e"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <link rel="apple-touch-icon" href="/images/logo.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bark:#5c3d2e;--moss:#4a5c3a;--cream:#f5f0e8;--dark:#2b1f14;--clay:#7a5730;--warm-white:#faf8f3;--stone:#8a7968;--red:#c0392b}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Jost',sans-serif;background:var(--cream);color:var(--dark);min-height:100vh;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+    .top{background:var(--bark);color:var(--cream);padding:0.8rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;position:sticky;top:0;z-index:30}
+    .top .ttl{font-family:'Playfair Display',serif;font-size:1.05rem}
+    .top .sub{font-size:0.7rem;opacity:0.8}
+    .top button{background:transparent;border:1px solid rgba(245,240,232,0.5);color:var(--cream);padding:0.35rem 0.7rem;font-family:inherit;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer}
+    .tabs{display:flex;background:var(--warm-white);border-bottom:1px solid rgba(92,61,46,0.15);position:sticky;top:52px;z-index:25}
+    .tab{flex:1;padding:0.8rem;text-align:center;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;font-weight:500;color:var(--stone);background:none;border:none;border-bottom:3px solid transparent;font-family:inherit;cursor:pointer}
+    .tab.active{color:var(--bark);border-bottom-color:var(--bark)}
+    .page{display:none;padding:0.9rem}
+    .page.active{display:block}
+    input,select{font-family:inherit;font-size:1rem;padding:0.7rem 0.8rem;border:1.5px solid rgba(92,61,46,0.2);background:#fff;color:var(--dark);outline:none;width:100%;border-radius:2px}
+    input:focus{border-color:var(--clay)}
+    .chips{display:flex;gap:0.4rem;overflow-x:auto;padding:0.6rem 0;scrollbar-width:none}
+    .chip{flex:0 0 auto;padding:0.4rem 0.9rem;border:1.5px solid rgba(92,61,46,0.25);background:#fff;color:var(--stone);font-family:inherit;font-size:0.8rem;border-radius:999px;cursor:pointer}
+    .chip.active{background:var(--bark);color:var(--cream);border-color:var(--bark)}
+    .prod{display:flex;align-items:center;gap:0.7rem;background:#fff;padding:0.7rem 0.8rem;margin-bottom:0.5rem;border:1px solid rgba(92,61,46,0.1)}
+    .prod.in{border-color:var(--moss);background:#f3f8ee}
+    .prod .nm{flex:1;min-width:0;font-size:0.95rem;line-height:1.25}
+    .prod .pr{font-size:0.8rem;color:var(--moss);font-weight:500;margin-top:0.15rem}
+    .qty{display:flex;align-items:center;gap:0.2rem}
+    .qty button{width:38px;height:38px;border:1.5px solid var(--bark);background:#fff;color:var(--bark);font-size:1.3rem;line-height:1;cursor:pointer;border-radius:3px;font-family:inherit}
+    .qty button.plus{background:var(--bark);color:var(--cream)}
+    .qty span{min-width:32px;text-align:center;font-weight:600;font-size:1.05rem}
+    .bar{position:fixed;left:0;right:0;bottom:0;background:var(--dark);color:var(--cream);padding:0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:1rem;z-index:40}
+    .bar .t{font-size:0.78rem;opacity:0.85}
+    .bar .a{font-family:'Playfair Display',serif;font-size:1.3rem}
+    .btn{padding:0.85rem 1.3rem;background:var(--moss);color:#fff;border:none;font-family:inherit;font-size:0.85rem;letter-spacing:0.1em;text-transform:uppercase;font-weight:500;cursor:pointer;border-radius:2px}
+    .btn:disabled{opacity:0.5}
+    .btn.ghost{background:transparent;color:var(--bark);border:1.5px solid var(--bark)}
+    .btn.red{background:var(--red)}
+    .btn.sm{padding:0.4rem 0.8rem;font-size:0.7rem}
+    .empty{padding:2rem 1rem;text-align:center;color:var(--stone);font-style:italic}
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:60;align-items:flex-end;justify-content:center}
+    .overlay.open{display:flex}
+    .sheet{background:var(--warm-white);width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom));border-radius:14px 14px 0 0}
+    .sheet h2{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:0.8rem}
+    .line{display:flex;justify-content:space-between;gap:0.6rem;font-size:0.9rem;padding:0.35rem 0;border-bottom:1px dotted rgba(92,61,46,0.2)}
+    .fld{margin-top:0.8rem}
+    .fld label{display:block;font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--stone);margin-bottom:0.3rem}
+    .pay{display:flex;gap:0.5rem}
+    .pay button{flex:1;padding:0.75rem;border:1.5px solid rgba(92,61,46,0.3);background:#fff;color:var(--stone);font-family:inherit;font-size:0.9rem;cursor:pointer;border-radius:3px}
+    .pay button.active{background:var(--bark);color:var(--cream);border-color:var(--bark)}
+    .total-row{display:flex;justify-content:space-between;align-items:center;margin:1rem 0 0.9rem;font-size:1rem}
+    .total-row b{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--moss)}
+    .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:0.6rem;margin:0.8rem 0}
+    .card{background:#fff;padding:0.7rem 0.8rem;border:1px solid rgba(92,61,46,0.1)}
+    .card .l{font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--stone)}
+    .card .v{font-family:'Playfair Display',serif;font-size:1.3rem;margin-top:0.2rem}
+    .sale{background:#fff;padding:0.7rem 0.8rem;margin-bottom:0.5rem;border:1px solid rgba(92,61,46,0.1)}
+    .sale.cx{opacity:0.55}
+    .sale .h{display:flex;justify-content:space-between;gap:0.5rem;font-size:0.85rem}
+    .sale .it{font-size:0.78rem;color:var(--stone);margin:0.25rem 0 0.4rem;line-height:1.4}
+    .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--dark);color:#fff;padding:0.7rem 1.1rem;font-size:0.88rem;z-index:80;border-radius:4px;max-width:90%;display:none;text-align:center}
+    .msg{padding:2.5rem 1.2rem;text-align:center}
+    .msg h2{font-family:'Playfair Display',serif;margin-bottom:0.6rem}
+  </style>
+</head>
+<body>
+  <div id="gate" class="msg"><p>Loading…</p></div>
+
+  <div id="app" style="display:none">
+    <div class="top">
+      <div>
+        <div class="ttl" id="stallName">Stall</div>
+        <div class="sub" id="todayLbl"></div>
+      </div>
+      <button onclick="doSignOut()">Sign out</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-sale" onclick="showTab('sale')">🛍️ New Sale</button>
+      <button class="tab" id="tab-sales" onclick="showTab('sales')">📋 My Sales</button>
+    </div>
+
+    <!-- NEW SALE -->
+    <div class="page active" id="page-sale">
+      <input type="search" id="search" placeholder="🔍 Search product…" oninput="renderProducts()"/>
+      <div class="chips" id="cats"></div>
+      <div id="prods"></div>
+    </div>
+
+    <!-- MY SALES -->
+    <div class="page" id="page-sales">
+      <input type="date" id="salesDate" onchange="renderSales()"/>
+      <div class="cards" id="salesCards"></div>
+      <div id="salesList"></div>
+    </div>
+
+    <div class="bar" id="bar" style="display:none">
+      <div><div class="t" id="barCount"></div><div class="a" id="barTotal"></div></div>
+      <button class="btn" onclick="openReview()">Review ›</button>
+    </div>
+  </div>
+
+  <!-- REVIEW / RECORD SALE -->
+  <div class="overlay" id="reviewOv" onclick="if(event.target===this)closeReview()">
+    <div class="sheet">
+      <h2>Record sale</h2>
+      <div id="reviewLines"></div>
+      <div class="fld"><label>Discount (₹)</label><input type="number" id="discount" min="0" value="0" inputmode="numeric" oninput="calcReview()"/></div>
+      <div class="total-row"><span>Total</span><b id="reviewTotal">₹0</b></div>
+      <div class="fld"><label>Payment</label>
+        <div class="pay" id="payBtns">
+          <button class="active" data-m="Cash" onclick="setPay('Cash')">💵 Cash</button>
+          <button data-m="UPI" onclick="setPay('UPI')">📱 UPI</button>
+        </div>
+      </div>
+      <div class="fld"><label>Customer name (optional)</label><input id="custName" placeholder="Walk-in customer" autocomplete="off"/></div>
+      <div class="fld"><label>Phone (optional)</label><input id="custPhone" type="tel" inputmode="numeric" placeholder="For offers & repeat orders" autocomplete="off"/></div>
+      <div style="display:flex;gap:0.6rem;margin-top:1.1rem">
+        <button class="btn" style="flex:1" id="saveBtn" onclick="recordSale()">✓ Record Sale</button>
+        <button class="btn ghost" onclick="closeReview()">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+    import { getFirestore, initializeFirestore, persistentLocalCache, collection, getDocs, getDoc, doc, addDoc, updateDoc, query, where }
+      from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-tA1L4XZk644INv5Hu2_iySOjVMkzpPo",
+      authDomain: "pebble-store-70889.firebaseapp.com",
+      projectId: "pebble-store-70889",
+      storageBucket: "pebble-store-70889.firebasestorage.app",
+      messagingSenderId: "611731436877",
+      appId: "1:611731436877:web:eee0ef64cd8b4b86467304"
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    // Keep unsent sales on the phone if the stall has no signal, and send them when back online
+    let db;
+    try { db = initializeFirestore(app, { localCache: persistentLocalCache() }); }
+    catch (_) { db = getFirestore(app); }
+
+    const STALL_EMAIL = /@stall\.pebble$/i;
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const normPhone = p => String(p ?? '').replace(/\D/g, '').slice(-10);
+    const label = p => p.productGroup ? `${p.productGroup}${p.variant ? ' — ' + p.variant : ''}` : p.name;
+    const localDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+    let user = null, stall = null;
+    let products = [];            // only the products assigned to this stall
+    const cart = {};              // productId -> qty
+    let activeCat = '', catNames = [''];
+    let payMode = 'Cash';
+    let mySales = [];
+
+    function gate(html) { document.getElementById('gate').innerHTML = html; document.getElementById('gate').style.display = ''; document.getElementById('app').style.display = 'none'; }
+    function toast(t, ms = 2600) { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = 'none', ms); }
+
+    window.doSignOut = async () => { await signOut(auth); location.href = '/admin/login.html'; };
+
+    // ── Sign-in check: only an active stall login may use this page ──
+    onAuthStateChanged(auth, async (u) => {
+      if (!u) { location.href = '/admin/login.html'; return; }
+      user = u;
+      if (!STALL_EMAIL.test(u.email || '')) { location.href = '/admin/dashboard.html'; return; }   // admins use the dashboard
+      try {
+        const snap = await getDoc(doc(db, 'staff', u.uid));
+        if (!snap.exists() || snap.data().role !== 'stall') { gate('<h2>No access</h2><p>This login is not set up for the stall. Please contact the shop admin.</p>'); return; }
+        stall = snap.data();
+        if (stall.active === false) { gate('<h2>Login disabled</h2><p>This stall login has been turned off. Please contact the shop admin.</p>'); return; }
+        await start();
+      } catch (err) {
+        gate(`<h2>Could not load</h2><p>${esc(err.message)}</p><p style="margin-top:1rem"><button class="btn" onclick="location.reload()">Retry</button></p>`);
+      }
+    });
+
+    async function start() {
+      document.getElementById('stallName').textContent = '🛍️ ' + (stall.name || 'Stall');
+      document.getElementById('todayLbl').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+      document.getElementById('salesDate').value = localDate(new Date());
+
+      // products the admin chose for this stall
+      const cfg = await getDoc(doc(db, 'settings', 'stall'));
+      const ids = new Set((cfg.exists() && cfg.data().productIds) || []);
+      const snap = await getDocs(collection(db, 'products'));
+      products = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => ids.has(p.id))
+        .sort((a, b) => (a.category || '').localeCompare(b.category || '') || label(a).localeCompare(label(b)));
+
+      document.getElementById('gate').style.display = 'none';
+      document.getElementById('app').style.display = '';
+      renderProducts();
+      loadSales();
+    }
+
+    window.showTab = (t) => {
+      ['sale', 'sales'].forEach(x => {
+        document.getElementById('tab-' + x).classList.toggle('active', x === t);
+        document.getElementById('page-' + x).classList.toggle('active', x === t);
+      });
+      document.getElementById('bar').style.display = (t === 'sale' && cartCount()) ? '' : 'none';
+      if (t === 'sales') loadSales();
+    };
+
+    // ── New sale ──
+    const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
+    const cartTotal = () => products.reduce((t, p) => t + (cart[p.id] || 0) * (+p.price || 0), 0);
+
+    window.renderProducts = () => {
+      catNames = ['', ...new Set(products.map(p => p.category || 'Other'))];
+      document.getElementById('cats').innerHTML = catNames.length > 2
+        ? catNames.map((c, i) => `<button class="chip${c === activeCat ? ' active' : ''}" onclick="setCat(${i})">${c ? esc(c) : 'All'}</button>`).join('') : '';
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const list = products.filter(p => (!activeCat || (p.category || 'Other') === activeCat) && (!q || label(p).toLowerCase().includes(q)));
+      document.getElementById('prods').innerHTML = !products.length
+        ? '<div class="empty">No products have been assigned to this stall yet. Please ask the shop admin.</div>'
+        : !list.length ? '<div class="empty">No matching products.</div>'
+        : list.map(p => `<div class="prod${cart[p.id] ? ' in' : ''}">
+            <div class="nm">${esc(label(p))}<div class="pr">${inr(p.price)}</div></div>
+            <div class="qty">
+              ${cart[p.id] ? `<button onclick="chg('${p.id}',-1)">−</button><span>${cart[p.id]}</span>` : ''}
+              <button class="plus" onclick="chg('${p.id}',1)">+</button>
+            </div></div>`).join('');
+      updateBar();
+    };
+    window.setCat = (i) => { activeCat = catNames[i] || ''; renderProducts(); };
+    window.chg = (id, d) => {
+      const n = (cart[id] || 0) + d;
+      if (n <= 0) delete cart[id]; else cart[id] = n;
+      renderProducts();
+    };
+    function updateBar() {
+      const n = cartCount();
+      const onSale = document.getElementById('page-sale').classList.contains('active');
+      document.getElementById('bar').style.display = (n && onSale) ? '' : 'none';
+      document.getElementById('barCount').textContent = `${n} item${n !== 1 ? 's' : ''}`;
+      document.getElementById('barTotal').textContent = inr(cartTotal());
+    }
+
+    // ── Review & record ──
+    window.openReview = () => {
+      if (!cartCount()) return;
+      document.getElementById('discount').value = 0;
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      setPay('Cash');
+      document.getElementById('reviewLines').innerHTML = products.filter(p => cart[p.id]).map(p =>
+        `<div class="line"><span>${esc(label(p))} × ${cart[p.id]}</span><b>${inr(cart[p.id] * p.price)}</b></div>`).join('');
+      calcReview();
+      document.getElementById('saveBtn').disabled = false;
+      document.getElementById('reviewOv').classList.add('open');
+    };
+    window.closeReview = () => document.getElementById('reviewOv').classList.remove('open');
+    window.setPay = (m) => {
+      payMode = m;
+      document.querySelectorAll('#payBtns button').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+    };
+    const discountVal = () => Math.max(0, parseFloat(document.getElementById('discount').value) || 0);
+    window.calcReview = () => { document.getElementById('reviewTotal').textContent = inr(Math.max(0, cartTotal() - discountVal())); };
+
+    const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+    window.recordSale = async () => {
+      const btn = document.getElementById('saveBtn');
+      const items = products.filter(p => cart[p.id]).map(p => ({ id: p.id, name: label(p), price: +p.price || 0, qty: cart[p.id], subtotal: (+p.price || 0) * cart[p.id] }));
+      if (!items.length) return;
+      const phone = document.getElementById('custPhone').value.replace(/\s+/g, '');
+      if (phone && !/^\+?\d{10,15}$/.test(phone)) { toast('⚠️ Enter a valid phone number, or leave it blank'); return; }
+      const subtotal = items.reduce((t, i) => t + i.subtotal, 0);
+      const discount = Math.min(discountVal(), subtotal);
+      const total = subtotal - discount;
+      btn.disabled = true; btn.textContent = 'Saving…';
+
+      // sequential order number (shared with the shop); if there is no signal, save without one
+      let orderNo = null;
+      try { orderNo = (await withTimeout(fetch('/api/next-order-no').then(r => r.json()), 5000)).orderNo ?? null; } catch (_) {}
+
+      const now = new Date().toISOString();
+      const order = {
+        orderNo, name: (document.getElementById('custName').value.trim() || 'WALK-IN CUSTOMER').toUpperCase(),
+        phone, phoneNorm: phone ? normPhone(phone) : '', altPhone: '', email: '', address: '', notes: '', referredBy: '',
+        items, subtotal, shipping: 0, discount, total,
+        status: 'delivered', paid: true, payMode, priority: false, tracking: null,
+        source: 'direct', stallId: user.uid, stallName: stall.name || '',
+        createdAt: now, statusChangedAt: now, updatedAt: now
+      };
+      try {
+        await withTimeout(addDoc(collection(db, 'orders'), order), 8000);
+        toast(`✅ Sale ${orderNo != null ? '#' + orderNo + ' ' : ''}recorded — ${inr(total)}`, 3200);
+      } catch (err) {
+        if (err.message !== 'timeout') { toast('❌ ' + err.message, 4500); btn.disabled = false; btn.textContent = '✓ Record Sale'; return; }
+        toast('📶 No signal — sale saved on this phone and will upload when you are back online', 5000);   // queued by Firestore
+      }
+      Object.keys(cart).forEach(k => delete cart[k]);
+      btn.textContent = '✓ Record Sale';
+      closeReview();
+      renderProducts();
+      loadSales();
+    };
+
+    // ── My sales (only this login's own sales) ──
+    async function loadSales() {
+      try {
+        const snap = await getDocs(query(collection(db, 'orders'), where('stallId', '==', user.uid)));
+        mySales = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      } catch (err) { document.getElementById('salesList').innerHTML = `<div class="empty">Could not load: ${esc(err.message)}</div>`; return; }
+      renderSales();
+    }
+    window.renderSales = () => {
+      const day = document.getElementById('salesDate').value || localDate(new Date());
+      const list = mySales.filter(o => o.createdAt && localDate(new Date(o.createdAt)) === day);
+      const ok = list.filter(o => o.status !== 'cancelled');
+      const sum = f => ok.filter(f).reduce((t, o) => t + (o.total || 0), 0);
+      const items = ok.reduce((t, o) => t + (o.items || []).reduce((u, i) => u + (i.qty || 0), 0), 0);
+      document.getElementById('salesCards').innerHTML = [
+        ['Sales', ok.length], ['Total', inr(sum(() => true))], ['Cash', inr(sum(o => (o.payMode || 'Cash') === 'Cash'))], ['UPI', inr(sum(o => o.payMode === 'UPI'))], ['Items sold', items]
+      ].map(([l, v]) => `<div class="card"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+      document.getElementById('salesList').innerHTML = list.length ? list.map(o => `
+        <div class="sale${o.status === 'cancelled' ? ' cx' : ''}">
+          <div class="h"><span><b>${o.orderNo != null ? '#' + o.orderNo : 'Pending #'}</b> · ${new Date(o.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · ${esc(o.payMode || 'Cash')}</span><b>${inr(o.total)}</b></div>
+          <div class="it">${(o.items || []).map(i => `${esc(i.name)} ×${i.qty}`).join(', ')}${o.name && o.name !== 'WALK-IN CUSTOMER' ? '<br>👤 ' + esc(o.name) : ''}</div>
+          ${o.status === 'cancelled' ? '<span style="font-size:0.72rem;color:var(--red)">✗ Cancelled</span>' : `<button class="btn red sm" onclick="cancelSale('${o.id}')">Cancel sale</button>`}
+        </div>`).join('') : '<div class="empty">No sales on this day.</div>';
+    };
+    window.cancelSale = async (id) => {
+      if (!confirm('Cancel this sale? It will not be counted.')) return;
+      try {
+        const now = new Date().toISOString();
+        await updateDoc(doc(db, 'orders', id), { status: 'cancelled', statusChangedAt: now, updatedAt: now });
+        toast('Sale cancelled');
+        loadSales();
+      } catch (err) { toast('❌ ' + err.message, 4000); }
+    };
+  </script>
+</body>
+</html>

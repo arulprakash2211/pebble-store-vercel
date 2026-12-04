@@ -550,10 +550,13 @@
         <div class="page-sub" style="margin-bottom:1rem">A separate login for a stall / event. It can only record <strong>direct sales</strong> of the products you choose below, and see its own sales — nothing else in the admin.</div>
 
         <div style="font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--dark);margin-bottom:0.5rem">1 · Products sold at the stall</div>
+        <div style="font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--stone);margin-bottom:0.3rem">Selected for the stall (<span id="stallSelCount">0</span>) — shown most-selling first</div>
+        <div id="stallSelectedList" style="display:flex;flex-wrap:wrap;gap:0.4rem;background:#eef5e8;padding:0.7rem 0.8rem;margin-bottom:1.1rem;min-height:2.6rem"></div>
+        <div style="font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--stone);margin-bottom:0.3rem">Add more products</div>
         <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;margin-bottom:0.6rem">
           <input id="stallProdSearch" type="search" placeholder="🔍 Filter products…" oninput="renderStallProducts()" style="flex:1;min-width:200px;max-width:340px;font-family:'Jost',sans-serif;font-size:0.85rem;padding:0.5rem 0.8rem;border:1.5px solid rgba(92,61,46,0.2);background:var(--warm-white);color:var(--dark);outline:none"/>
-          <button class="btn btn-ghost btn-sm" onclick="stallSelectShown(true)">Select shown</button>
-          <button class="btn btn-ghost btn-sm" onclick="stallSelectShown(false)">Clear shown</button>
+          <button class="btn btn-ghost btn-sm" onclick="stallSelectShown(true)">Add all shown</button>
+          <button class="btn btn-ghost btn-sm" onclick="stallClearAll()">Remove all selected</button>
           <span id="stallProdCount" style="font-size:0.78rem;color:var(--stone)"></span>
           <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="saveStallProducts()">💾 Save stall products</button>
         </div>
@@ -2381,23 +2384,37 @@ Hope to see you again soon!`;
       } catch (err) { document.getElementById('stallProdList').innerHTML = `<span style="color:#c0392b">Could not load: ${escapeHtml(err.message)}</span>`; }
       loadStallStaff();
     };
+    const stallMatch = (p, q) => !q || prodLabel(p).toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+    const stallOrder = (a, b) => (+(b.soldCount || 0)) - (+(a.soldCount || 0)) || prodLabel(a).localeCompare(prodLabel(b));
     window.renderStallProducts = () => {
       const q = (document.getElementById('stallProdSearch').value || '').trim().toLowerCase();
-      const list = allProducts.filter(p => !q || prodLabel(p).toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q));
-      const cats = [...new Set(list.map(p => p.category || 'Other'))].sort();
+
+      // selected products — their own list, most-selling first (the order the stall sees)
+      const chosen = allProducts.filter(p => stallSel.has(p.id)).sort(stallOrder);
+      document.getElementById('stallSelectedList').innerHTML = chosen.length
+        ? chosen.map(p => `<span style="display:inline-flex;align-items:center;gap:0.4rem;background:#fff;border:1px solid rgba(74,92,58,0.45);padding:0.25rem 0.3rem 0.25rem 0.65rem;font-size:0.8rem;border-radius:999px">${escapeHtml(prodLabel(p))} <span style="color:var(--stone)">₹${p.price}</span><button title="Remove" onclick="stallToggle('${p.id}',false)" style="border:none;background:#eee;border-radius:50%;width:20px;height:20px;line-height:1;cursor:pointer;color:#c0392b">✕</button></span>`).join('')
+        : '<span style="color:var(--stone);font-size:0.82rem">Nothing selected yet — tick products below to add them.</span>';
+
+      // the rest — available to add
+      const rest = allProducts.filter(p => !stallSel.has(p.id) && stallMatch(p, q));
+      const cats = [...new Set(rest.map(p => p.category || 'Other'))].sort();
       document.getElementById('stallProdList').innerHTML = cats.map(c =>
         `<div style="font-size:0.66rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--stone);margin:0.6rem 0 0.2rem">${escapeHtml(c)}</div>` +
-        list.filter(p => (p.category || 'Other') === c).sort((a, b) => prodLabel(a).localeCompare(prodLabel(b))).map(p =>
-          `<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.84rem;padding:0.2rem 0;cursor:pointer"><input type="checkbox" style="width:auto" ${stallSel.has(p.id) ? 'checked' : ''} onchange="stallToggle('${p.id}',this.checked)"/> ${escapeHtml(prodLabel(p))} <span style="color:var(--stone)">· ₹${p.price}</span></label>`).join('')
-      ).join('') || '<span style="color:var(--stone)">No products found.</span>';
-      document.getElementById('stallProdCount').textContent = `${stallSel.size} selected`;
+        rest.filter(p => (p.category || 'Other') === c).sort((a, b) => prodLabel(a).localeCompare(prodLabel(b))).map(p =>
+          `<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.84rem;padding:0.2rem 0;cursor:pointer"><input type="checkbox" style="width:auto" onchange="stallToggle('${p.id}',this.checked)"/> ${escapeHtml(prodLabel(p))} <span style="color:var(--stone)">· ₹${p.price}</span></label>`).join('')
+      ).join('') || `<span style="color:var(--stone)">${q ? 'No matching products left to add.' : 'All products are selected.'}</span>`;
+      document.getElementById('stallSelCount').textContent = stallSel.size;
+      document.getElementById('stallProdCount').textContent = '';
     };
-    window.stallToggle = (id, on) => { if (on) stallSel.add(id); else stallSel.delete(id); document.getElementById('stallProdCount').textContent = `${stallSel.size} selected`; };
+    window.stallToggle = (id, on) => { if (on) stallSel.add(id); else stallSel.delete(id); renderStallProducts(); };
     window.stallSelectShown = (on) => {
       const q = (document.getElementById('stallProdSearch').value || '').trim().toLowerCase();
-      allProducts.filter(p => !q || prodLabel(p).toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
-        .forEach(p => { if (on) stallSel.add(p.id); else stallSel.delete(p.id); });
+      allProducts.filter(p => stallMatch(p, q)).forEach(p => { if (on) stallSel.add(p.id); else stallSel.delete(p.id); });
       renderStallProducts();
+    };
+    window.stallClearAll = () => {
+      if (!stallSel.size || !confirm('Remove all products from the stall list? (Not saved until you click Save.)')) return;
+      stallSel.clear(); renderStallProducts();
     };
     window.saveStallProducts = async () => {
       try {
